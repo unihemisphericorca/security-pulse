@@ -46,14 +46,24 @@
     </div>
 
     <main class="container main">
+        <aside class="alerts" aria-label="Alerts">
+            <section class="sidebar-section">
+                <h2>By severity</h2>
+                <div id="quick-stats" class="counts"><div class="quick-stat">Loading…</div></div>
+            </section>
+            <section class="sidebar-section" id="attacked">
+                <h2>Being attacked now</h2>
+                <p class="section-note">Flaws on CISA’s “known exploited” list. If you use one of these, update today. <a href="learn.html#cve">What does this mean?</a></p>
+                <div id="kev-list"><div class="trending-item">Loading…</div></div>
+            </section>
+        </aside>
+
         <section class="feed-section" aria-labelledby="feed-title">
             <div class="stale-banner" id="stale-banner" role="alert" hidden></div>
             <div class="feed-header">
                 <h2 id="feed-title">What’s happening</h2>
                 <div class="feed-meta">
                     <span id="feed-count">Loading…</span>
-                    <span hidden><span id="total-articles">…</span> total</span>
-                    <span><span id="critical-count">…</span> critical</span>
                     <span id="feed-timestamp"></span>
                 </div>
             </div>
@@ -65,16 +75,7 @@
             <div class="load-more" id="load-more"><button class="btn btn-load-more">Load more</button></div>
         </section>
 
-        <aside class="sidebar">
-            <section class="sidebar-section" id="attacked">
-                <h2>Being attacked now</h2>
-                <p class="section-note">Flaws on CISA’s “known exploited” list. If you use one of these, update today. <a href="learn.html#cve">What does this mean?</a></p>
-                <div id="kev-list"><div class="trending-item">Loading…</div></div>
-            </section>
-            <section class="sidebar-section">
-                <h2>By severity</h2>
-                <div id="quick-stats"><div class="quick-stat">Loading…</div></div>
-            </section>
+        <aside class="extras" aria-label="More">
             <section class="sidebar-section">
                 <h2>Latest CVEs in the news</h2>
                 <div id="trending-cves"><div class="trending-item">Loading…</div></div>

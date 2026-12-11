@@ -33,8 +33,6 @@ const elements = {
     severityFilter: $('severity-filter'),
     searchInput: $('search-input'),
     exploitedOnly: $('exploited-only'),
-    totalArticles: $('total-articles'),
-    criticalCount: $('critical-count'),
     lastUpdate: $('last-update'),
     feedCount: $('feed-count'),
     feedTimestamp: $('feed-timestamp'),
@@ -221,11 +219,11 @@ function tldr(article) {
 }
 
 function createArticleCard(article) {
-    const v = vibe(article);
     return `
-        <article class="article-card">
+        <article class="article-card ${article.severity === 'critical' ? 'is-critical' : ''}">
             <div class="article-header">
-                <span class="vibe vibe-${v.key}">${v.text}</span>
+                ${article.severity === 'unknown' ? '' : `<span class="severity-badge ${article.severity}">${SEVERITY_LABEL[article.severity]}</span>`}
+                ${article.kev ? '<span class="vibe vibe-now">🚨 Update now</span>' : ''}
                 <span>${escapeHtml(article.sourceName)}</span>
                 <time datetime="${article.publishedAt.toISOString()}">${formatRelativeTime(article.publishedAt)}</time>
                 ${saved.has(article.id) ? '<span>Saved</span>' : ''}
@@ -371,23 +369,14 @@ function renderArticles() {
 }
 
 function renderStats() {
-    elements.totalArticles.textContent = state.stats.total.toLocaleString();
-    elements.criticalCount.textContent = state.stats.critical;
     elements.lastUpdate.textContent = state.generatedAt ? formatRelativeTime(state.generatedAt).toLowerCase() : 'never';
 }
 
 function renderSidebar() {
-    const exploited = state.articles.filter((a) => a.kev).length;
-    const row = (label, value) => `
-        <div class="quick-stat"><span class="quick-stat-label">${label}</span>
-        <span class="quick-stat-value">${value}</span></div>`;
+    const count = (key, label, value) => `
+        <div class="quick-stat count-${key}"><span class="quick-stat-value">${value}</span> <span class="quick-stat-label">${label}</span></div>`;
     elements.quickStats.innerHTML =
-        row('Exploited now', exploited) +
-        row('Critical', state.stats.critical) +
-        row('High', state.stats.high) +
-        row('Medium', state.stats.medium) +
-        row('Low', state.stats.low) +
-        row('Unrated', state.stats.unknown);
+        ['critical', 'high', 'medium', 'low', 'unknown'].map((k) => count(k, SEVERITY_LABEL[k], state.stats[k])).join('');
 
     elements.kevList.innerHTML = state.kev.length ? state.kev.map((k) => `
         <a class="trending-item kev-item" href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(k.cve)}" target="_blank" rel="noopener noreferrer">
@@ -415,6 +404,7 @@ function renderSidebar() {
     elements.sourceFilter.innerHTML = '<option value="all">All sources</option>' +
         state.sources.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
     elements.sourceFilter.value = current;
+    markActiveFilters();
 }
 
 function updateLoadingState(loading) {
@@ -423,7 +413,14 @@ function updateLoadingState(loading) {
 }
 
 // ---------- events ----------
+// A filter that is narrowing the list looks different from one that is not.
+function markActiveFilters() {
+    [elements.sourceFilter, elements.severityFilter].forEach((el) => el.classList.toggle('is-active', el.value !== 'all'));
+    elements.searchInput.classList.toggle('is-active', elements.searchInput.value.trim() !== '');
+}
+
 function setupEventListeners() {
+    ['change', 'input'].forEach((e) => document.querySelector('.toolbar').addEventListener(e, markActiveFilters));
     elements.refreshBtn.addEventListener('click', () => refresh(true));
     elements.sourceFilter.addEventListener('change', (e) => { state.filters.source = e.target.value; applyFilters(); renderArticles(); });
     elements.severityFilter.addEventListener('change', (e) => { state.filters.severity = e.target.value; applyFilters(); renderArticles(); });

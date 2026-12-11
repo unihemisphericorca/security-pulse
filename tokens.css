@@ -25,10 +25,11 @@
   --tracking-display: -0.03em; --display-weight: 600;
 }
 
-:root { --radius-sheet: 16px; --color-scrim: oklch(15% 0.01 40 / 0.6); color-scheme: light; --color-chart: oklch(54% 0.165 29); }
+:root { --radius-sheet: 16px; --color-scrim: oklch(15% 0.01 40 / 0.6); color-scheme: light; --color-chart: oklch(54% 0.165 29); --color-critical: oklch(50% 0.2 27); --color-critical-ink: oklch(98% 0.005 70); }
 :root[data-theme="dark"] {
     color-scheme: dark;
     --color-chart: oklch(66% 0.14 30);
+    --color-critical: oklch(70% 0.18 27); --color-critical-ink: oklch(17% 0.02 30);
     --color-paper: oklch(18% 0.008 40); --color-paper-2: oklch(26% 0.01 40); --color-paper-3: oklch(31% 0.01 40);
     --color-cotton: oklch(22% 0.009 40);
     --color-ink: oklch(95% 0.006 70); --color-ink-2: oklch(86% 0.008 60); --color-muted: oklch(72% 0.012 50);
