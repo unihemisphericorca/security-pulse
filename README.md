@@ -12,7 +12,8 @@ A security news dashboard that also teaches you what the news means. It collects
 - **Light and dark:** a switch in the left sidebar, starting from your device setting.
 - **Daily chart:** flaws CISA added to its exploited list on each of the last 30 days.
 - **Learn page:** attack types, a 4-stage roadmap and a glossary.
-- Search, and filters by source, severity and "exploited only".
+- **One filter row:** search, source, severity, "Exploited only" and "Saved", with active filters highlighted.
+- **Severity at a glance:** counts sit with the alerts, and critical stories carry a strong colour label.
 
 ## Sources
 
