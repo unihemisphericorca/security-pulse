@@ -6,11 +6,24 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="description" content="Plain-English explanations of common attacks and a step-by-step roadmap to learn security.">
     <title>Learn security - Security Pulse</title>
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <button id="menu-btn" class="btn menu-btn" aria-expanded="false" aria-controls="side">Menu</button>
+    <nav id="side" class="side" aria-label="Main">
+        <p class="side-brand">Security Pulse</p>
+        <a href="index.html" >Today</a>
+        <a href="index.html#attacked">Being attacked now</a>
+        <a href="index.html#chart">Daily chart</a>
+        <a href="learn.html" aria-current="page">Learn</a>
+        <div class="side-foot">
+            <button id="theme-btn" class="btn" role="switch" aria-checked="false">Dark mode: off</button>
+            
+        </div>
+    </nav>
+    <div class="page">
     <main class="learn">
-        <a class="back" href="index.html">&larr; Back to the dashboard</a>
         <h1>Learn security, without the jargon</h1>
         <p class="lede">Start with the attack types you see in the news, follow the roadmap, then look up any word you do not know.</p>
         <h2 id="attacks">Common attacks in plain English</h2>
@@ -21,6 +34,7 @@
         <dl id="glossary-list"></dl>
         <p class="lede">Practise only on labs and systems you own or have written permission to test.</p>
     </main>
+    </div>
     <script src="content.js"></script>
     <script src="learn.js"></script>
 </body>

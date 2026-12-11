@@ -71,7 +71,7 @@ async function loadGithub() {
   const list = await (await get('https://api.github.com/advisories?per_page=40&type=reviewed', headers)).json();
   return list.map((a) => ({
     title: `${plain(a.summary)}${a.cve_id ? ` (${a.cve_id})` : ''}`,
-    description: stripHtml(plain(a.description)).slice(0, 600),
+    description: stripHtml(plain(a.description)).slice(0, 700),
     url: a.html_url, date: parseDate(a.published_at),
     declared: ['critical', 'high', 'medium', 'low'].includes(a.severity) ? a.severity : severityFromScore(a.cvss?.score),
     guid: a.ghsa_id,
@@ -101,7 +101,7 @@ let articles = raw
   .map((r) => {
     const url = safeUrl(r.url);
     if (!url || !r.date || Date.parse(r.date) < cutoff || Date.parse(r.date) > Date.now() + 864e5) return null;
-    const description = r.description.slice(0, 500);
+    const description = r.description.length > 600 ? `${r.description.slice(0, 600).replace(/\s+\S*$/, '')}…` : r.description;
     const text = `${r.title} ${description}`;
     const cves = extractCves(text);
     const isKev = cves.some((c) => kev.map.has(c));
@@ -131,6 +131,14 @@ const recentKev = [...kev.map.values()]
     dateAdded: v.dateAdded, action: v.requiredAction, ransomware: v.knownRansomwareCampaignUse === 'Known',
   }));
 
+// Flaws added to CISA's list on each of the last 30 days (UTC), zeros included.
+const addedOn = new Map();
+for (const v of kev.map.values()) addedOn.set(v.dateAdded, (addedOn.get(v.dateAdded) || 0) + 1);
+const kevDaily = kev.status === 'active' ? Array.from({ length: 30 }, (_, i) => {
+  const date = new Date(Date.now() - (29 - i) * 864e5).toISOString().slice(0, 10);
+  return { date, count: addedOn.get(date) || 0 };
+}) : [];
+
 const okNews = sources.filter((s) => s.status === 'active').length;
 if (okNews === 0 || articles.length === 0) {
   console.error('No sources produced articles; refusing to overwrite the live data.');
@@ -143,6 +151,7 @@ await writeFile('data/feed.json', JSON.stringify({
   sources: sources.sort((a, b) => a.name.localeCompare(b.name)),
   kevStatus: kev.status,
   kev: recentKev,
+  kevDaily,
   articles,
 }));
 console.log(`OK: ${articles.length} articles, ${okNews}/${sources.length} sources, ${recentKev.length} KEV, ${epss.size} EPSS`);

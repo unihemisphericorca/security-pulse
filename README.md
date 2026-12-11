@@ -8,7 +8,9 @@ A security news dashboard that also teaches you what the news means. It collects
 - **Being attacked now:** the newest entries on CISA's Known Exploited Vulnerabilities list, with an "Actively exploited" label on matching articles.
 - **Attack chance:** the EPSS estimate for articles that name a CVE.
 - **Honest severity:** set only from a CVSS score, explicit wording or GitHub's rating. Anything else is "Unrated".
-- **Explain simply:** what the attack is, how it works and what you can do.
+- **Story view:** tap a card to read it on this site, with a plain-English explanation and your next move. Save, share and arrow through stories.
+- **Light and dark:** a switch in the left sidebar, starting from your device setting.
+- **Daily chart:** flaws CISA added to its exploited list on each of the last 30 days.
 - **Learn page:** attack types, a 4-stage roadmap and a glossary.
 - Search, and filters by source, severity and "exploited only".
 

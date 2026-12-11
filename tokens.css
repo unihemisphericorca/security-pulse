@@ -24,3 +24,17 @@
   --press-groove: inset 1px 1.5px 2px oklch(var(--shade) / 0.16), inset -1px -1px 0 oklch(var(--lit) / 0.9), 0 0 0 0.5px oklch(var(--shade) / 0.2);
   --tracking-display: -0.03em; --display-weight: 600;
 }
+
+:root { --radius-sheet: 16px; --color-scrim: oklch(15% 0.01 40 / 0.6); color-scheme: light; --color-chart: oklch(54% 0.165 29); }
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-chart: oklch(66% 0.14 30);
+    --color-paper: oklch(18% 0.008 40); --color-paper-2: oklch(26% 0.01 40); --color-paper-3: oklch(31% 0.01 40);
+    --color-cotton: oklch(22% 0.009 40);
+    --color-ink: oklch(95% 0.006 70); --color-ink-2: oklch(86% 0.008 60); --color-muted: oklch(72% 0.012 50);
+    --color-print: oklch(93% 0.006 70);
+    --color-rule: oklch(31% 0.01 40); --color-rule-2: oklch(40% 0.012 40);
+    --color-board: oklch(95% 0.006 70); --color-board-type: oklch(20% 0.01 40);
+    --color-accent-2: oklch(74% 0.125 30); --color-focus: oklch(76% 0.12 30); --color-error: oklch(76% 0.13 30);
+    --color-scrim: oklch(5% 0.005 40 / 0.75);
+}

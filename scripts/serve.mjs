@@ -11,7 +11,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const file = normalize(join(root, path === '/' ? 'index.html' : path));
-  const allowed = ['index.html', 'learn.html', 'styles.css', 'tokens.css', 'base.css', 'app.js', 'learn.js', 'content.js'];
+  const allowed = ['index.html', 'learn.html', 'styles.css', 'tokens.css', 'theme.js', 'base.css', 'app.js', 'learn.js', 'content.js'];
   const rel = file.slice(root.length);
   if (!file.startsWith(root) || !(allowed.includes(rel) || rel.startsWith('data/'))) { res.writeHead(404).end('Not found'); return; }
   try { res.writeHead(200, { 'Content-Type': types[extname(file)] || 'text/plain' }).end(await readFile(file)); }

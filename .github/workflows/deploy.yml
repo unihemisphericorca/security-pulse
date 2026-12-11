@@ -40,7 +40,7 @@ jobs:
       - name: Assemble site (only public files)
         run: |
           mkdir _site
-          cp -R index.html learn.html styles.css tokens.css base.css app.js learn.js content.js data _site/
+          cp -R index.html learn.html styles.css theme.js tokens.css base.css app.js learn.js content.js data _site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

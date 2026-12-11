@@ -16,9 +16,10 @@ const state = {
     filteredArticles: [],
     sources: [],
     kev: [],
+    kevDaily: [],
     generatedAt: null,
     currentPage: 1,
-    filters: { source: 'all', severity: 'all', query: '', exploitedOnly: false },
+    filters: { source: 'all', severity: 'all', query: '', exploitedOnly: false, savedOnly: false },
     stats: { total: 0, critical: 0, high: 0, medium: 0, low: 0, unknown: 0, bySource: {} },
     isLoading: false
 };
@@ -42,7 +43,13 @@ const elements = {
     trendingCves: $('trending-cves'),
     sourceList: $('source-list'),
     staleBanner: $('stale-banner'),
-    toastContainer: $('toast-container')
+    toastContainer: $('toast-container'),
+    savedOnly: $('saved-only'),
+    story: $('story'),
+    storyBody: $('story-body'),
+    storySave: $('story-save'),
+    storyPrev: $('story-prev'),
+    storyNext: $('story-next')
 };
 
 // ---------- utilities ----------
@@ -109,6 +116,7 @@ async function loadData() {
     state.generatedAt = new Date(d.generatedAt);
     state.sources = d.sources || [];
     state.kev = d.kev || [];
+    state.kevDaily = d.kevDaily || [];
     state.articles = (d.articles || []).map((a) => ({ ...a, publishedAt: new Date(a.publishedAt) }));
     const bySource = {};
     const sources = state.sources.reduce((m, s) => (m[s.id] = s, m), {});
@@ -143,12 +151,13 @@ async function refresh(manual = false) {
 
 // ---------- filtering ----------
 function applyFilters() {
-    const { source, severity, query, exploitedOnly } = state.filters;
+    const { source, severity, query, exploitedOnly, savedOnly } = state.filters;
     const q = query.trim().toLowerCase();
     state.filteredArticles = state.articles.filter((a) =>
         (source === 'all' || a.source === source) &&
         (severity === 'all' || a.severity === severity) &&
         (!exploitedOnly || a.kev) &&
+        (!savedOnly || saved.has(a.id)) &&
         (!q || `${a.title} ${a.description} ${a.cves.join(' ')}`.toLowerCase().includes(q))
     );
     state.currentPage = 1;
@@ -160,6 +169,35 @@ function renderAll() {
     renderStats();
     renderSidebar();
     renderStale();
+    renderChart();
+}
+
+const dayLabel = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+// One bar per day. A table with the same numbers sits underneath.
+function renderChart() {
+    const days = state.kevDaily;
+    if (!days.length) { $('chart-summary').textContent = 'The CISA list could not be loaded.'; return; }
+    const total = days.reduce((n, d) => n + d.count, 0);
+    const max = Math.max(1, ...days.map((d) => d.count));
+    const say = (d) => `${dayLabel(d.date)}: ${d.count} ${d.count === 1 ? 'flaw' : 'flaws'}`;
+    $('chart-summary').textContent = `${total} in the last 30 days. ${days[days.length - 1].count} today. Busiest day: ${max}.`;
+    $('daily-chart').replaceChildren(...days.map((d) => {
+        const column = document.createElement('button');
+        column.type = 'button';
+        column.className = 'chart-col';
+        column.setAttribute('aria-label', say(d));
+        const bar = document.createElement('span');
+        bar.className = 'chart-bar';
+        bar.style.height = `${(d.count / max) * 100}%`;
+        column.append(bar);
+        const show = () => { $('chart-readout').textContent = say(d); };
+        ['pointerenter', 'focus', 'click'].forEach((e) => column.addEventListener(e, show));
+        return column;
+    }));
+    $('chart-from').textContent = dayLabel(days[0].date);
+    $('chart-to').textContent = dayLabel(days[days.length - 1].date);
+    $('chart-rows').innerHTML = [...days].reverse().map((d) => `<tr><td>${escapeHtml(dayLabel(d.date))}</td><td>${Number(d.count)}</td></tr>`).join('');
 }
 
 function renderStale() {
@@ -169,58 +207,151 @@ function renderStale() {
     if (stale) elements.staleBanner.textContent = `Data is ${Math.floor(ageH)} hours old. The scheduled update may have failed.`;
 }
 
-function explainBlock(article) {
-    const L = window.LEARN;
-    if (!L) return '';
-    const key = L.tagPriority.find((t) => article.tags.includes(t));
-    const info = key && L.tags[key];
-    if (!info || key === 'generic') return '';
-    const how = info.how ? `<p><strong>How it works:</strong> ${escapeHtml(info.how)}</p>` : '';
-    const links = info.resources.map((r) =>
-        `<a href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.label)}</a>`).join(', ');
-    return `
-        <details class="explain">
-            <summary>Explain simply: ${escapeHtml(info.title)}</summary>
-            <div class="explain-body">
-                <p>${addGlossary(escapeHtml(info.simple))}</p>
-                ${how}
-                <p><strong>What you can do:</strong> ${escapeHtml(info.doThis)}</p>
-                <p class="explain-links">Learn more: ${links}, <a href="learn.html#${escapeHtml(key)}">All about ${escapeHtml(info.title)}</a></p>
-            </div>
-        </details>`;
+// ---------- cards ----------
+// One honest "how much should I care" label, from the data only.
+function vibe(article) {
+    if (article.kev) return { key: 'now', text: '🚨 Update now' };
+    if (article.severity === 'critical' || article.severity === 'high') return { key: 'heads', text: '👀 Heads up' };
+    return { key: 'fyi', text: '💡 Good to know' };
+}
+
+function tldr(article) {
+    const first = article.description.split(/(?<=[.!?])\s+(?=[A-Z])/)[0] || '';
+    return first.length > 150 ? `${first.slice(0, 147).replace(/\s+\S*$/, '')}…` : first;
 }
 
 function createArticleCard(article) {
-    const tagElements = article.tags.filter((t) => t !== 'generic').slice(0, 4).map((tag) =>
-        `<span class="article-tag ${escapeHtml(tag)}">${escapeHtml(TAG_LABEL[tag] || tag)}</span>`).join('');
-    const cveElements = article.cves.slice(0, 3).map((cve) =>
-        `<a class="article-tag cve" href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve)}" target="_blank" rel="noopener noreferrer">${escapeHtml(cve)}</a>`).join('');
-    const kev = article.kev
-        ? '<span class="pill pill-kev" title="Listed by CISA as exploited by attackers right now">Actively exploited</span>' : '';
-    const epss = article.epss
-        ? `<span class="pill pill-epss" title="Estimated chance of attack in the next 30 days (EPSS) for ${escapeHtml(article.epss.cve)}">${Math.round(article.epss.score * 100)}% attack chance</span>` : '';
-
+    const v = vibe(article);
     return `
-        <article class="article-card ${article.kev ? 'is-exploited' : ''}">
+        <article class="article-card">
             <div class="article-header">
-                <div class="article-source">
-                    <span class="article-source-name">${escapeHtml(article.sourceName)}</span>
-                </div>
-                <time class="article-time" datetime="${article.publishedAt.toISOString()}">${formatRelativeTime(article.publishedAt)}</time>
+                <span class="vibe vibe-${v.key}">${v.text}</span>
+                <span>${escapeHtml(article.sourceName)}</span>
+                <time datetime="${article.publishedAt.toISOString()}">${formatRelativeTime(article.publishedAt)}</time>
+                ${saved.has(article.id) ? '<span>Saved</span>' : ''}
             </div>
-            <h3 class="article-title">${escapeHtml(article.title)}</h3>
-            <p class="article-summary">${addGlossary(escapeHtml(article.description))}</p>
-            <div class="article-tags">${kev}${epss}${cveElements}${tagElements}</div>
-            ${explainBlock(article)}
-            <div class="article-footer">
-                <div class="article-severity">
-                    <span class="severity-badge ${article.severity}">${SEVERITY_LABEL[article.severity] || 'Unrated'}</span>
-                </div>
-                <a href="${safeUrl(article.url)}" target="_blank" rel="noopener noreferrer" class="article-link">
-                    Read more
-                </a>
-            </div>
+            <h3 class="article-title"><button class="story-open" data-id="${escapeHtml(article.id)}">${escapeHtml(article.title)}</button></h3>
+            <p class="article-summary">${escapeHtml(tldr(article))}</p>
         </article>`;
+}
+
+// ---------- story view (stays on this site) ----------
+const SAVE_KEY = 'sp-saved';
+const saved = new Set((() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || []; } catch { return []; } })());
+let currentId = null;
+
+function storyList() {
+    return state.filteredArticles.some((a) => a.id === currentId) ? state.filteredArticles : state.articles;
+}
+
+function renderStory(article) {
+    currentId = article.id;
+    const L = window.LEARN;
+    const key = L?.tagPriority.find((t) => article.tags.includes(t)) || 'generic';
+    const info = L?.tags[key];
+    const v = vibe(article);
+    const list = storyList();
+    const index = list.findIndex((a) => a.id === article.id);
+    const chips = [
+        ...article.cves.slice(0, 3).map((c) => `<span class="article-tag cve">${escapeHtml(c)}</span>`),
+        `<span class="severity-badge ${article.severity}">${SEVERITY_LABEL[article.severity] || 'Unrated'}</span>`,
+        article.epss ? `<span class="pill">${Math.round(article.epss.score * 100)}% chance of attack in 30 days</span>` : ''
+    ].join('');
+    const block = (title, text) => text ? `<section><h3>${title}</h3><p>${text}</p></section>` : '';
+
+    elements.storyBody.innerHTML = `
+        <div class="article-header"><span class="vibe vibe-${v.key}">${v.text}</span><span>${index + 1} of ${list.length}</span></div>
+        <h2 id="story-title">${escapeHtml(article.title)}</h2>
+        ${block('The tea', addGlossary(escapeHtml(article.description)))}
+        ${info && key !== 'generic' ? block('Wait, what is that?', addGlossary(escapeHtml(`${info.simple} ${info.how}`))) : ''}
+        ${block('Your move', escapeHtml(info?.doThis || ''))}
+        <div class="article-tags">${chips}</div>
+        <p class="story-source">${key !== 'generic' ? `<a href="learn.html#${escapeHtml(key)}">Learn this properly</a> ` : ''}
+            <a href="${safeUrl(article.url)}" target="_blank" rel="noopener noreferrer">Source: ${escapeHtml(article.sourceName)}</a></p>`;
+
+    elements.storySave.textContent = saved.has(article.id) ? 'Saved ✓' : 'Save';
+    elements.storySave.setAttribute('aria-pressed', saved.has(article.id));
+    elements.storyPrev.disabled = index <= 0;
+    elements.storyNext.disabled = index >= list.length - 1;
+    elements.storyBody.scrollTop = 0;
+}
+
+const storyHash = (id) => `#story=${encodeURIComponent(id)}`;
+
+function openStory(id) {
+    const article = state.articles.find((a) => a.id === id);
+    if (!article) return;
+    if (elements.story.open) history.replaceState(history.state, '', storyHash(id));
+    else history.pushState({ story: true }, '', storyHash(id));
+    renderStory(article);
+    if (!elements.story.open) elements.story.showModal();
+}
+
+// Keeps the view in step with the address bar (back button, shared links).
+function syncFromHash() {
+    let id = null;
+    try { if (location.hash.startsWith('#story=')) id = decodeURIComponent(location.hash.slice(7)); } catch { /* bad link */ }
+    const article = id && state.articles.find((a) => a.id === id);
+    if (article) {
+        renderStory(article);
+        if (!elements.story.open) elements.story.showModal();
+    } else if (elements.story.open) elements.story.close();
+}
+
+// Done directly (not from the dialog's "close" event, which can arrive late or not at all).
+function closeStory() {
+    elements.story.close();
+    if (!location.hash.startsWith('#story=')) return;
+    if (history.state?.story) history.back();
+    else history.replaceState(null, '', location.pathname + location.search);
+}
+
+function step(direction) {
+    const list = storyList();
+    const next = list[list.findIndex((a) => a.id === currentId) + direction];
+    if (next) openStory(next.id);
+}
+
+function toggleSave() {
+    if (saved.has(currentId)) saved.delete(currentId); else saved.add(currentId);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify([...saved])); } catch { /* private mode */ }
+    elements.storySave.textContent = saved.has(currentId) ? 'Saved ✓' : 'Save';
+    elements.storySave.setAttribute('aria-pressed', saved.has(currentId));
+    if (state.filters.savedOnly) applyFilters();
+    renderArticles();
+}
+
+async function share() {
+    const article = state.articles.find((a) => a.id === currentId);
+    if (!article) return;
+    const url = location.href;
+    try {
+        if (navigator.share) await navigator.share({ title: article.title, url });
+        else { await navigator.clipboard.writeText(url); showToast('Link copied', 'success'); }
+    } catch (error) {
+        if (error.name !== 'AbortError') showToast('Could not share. Copy the address bar instead.', 'error');
+    }
+}
+
+function setupStory() {
+    elements.articlesGrid.addEventListener('click', (e) => {
+        const button = e.target.closest('.story-open, .article-card');
+        const id = button?.querySelector?.('.story-open')?.dataset.id || button?.dataset.id;
+        if (id) openStory(id);
+    });
+    elements.storyPrev.addEventListener('click', () => step(-1));
+    elements.storyNext.addEventListener('click', () => step(1));
+    elements.storySave.addEventListener('click', toggleSave);
+    $('story-share').addEventListener('click', share);
+    $('story-close').addEventListener('click', closeStory);
+    elements.story.addEventListener('click', (e) => { if (e.target === elements.story) closeStory(); });
+    elements.story.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') step(-1);
+        if (e.key === 'ArrowRight') step(1);
+    });
+    // Esc key: close through closeStory so the address bar is tidied too.
+    elements.story.addEventListener('cancel', (e) => { e.preventDefault(); closeStory(); });
+    window.addEventListener('popstate', syncFromHash);
 }
 
 function renderArticles() {
@@ -302,6 +433,7 @@ function setupEventListeners() {
         clearTimeout(t);
         t = setTimeout(() => { state.filters.query = e.target.value; applyFilters(); renderArticles(); }, 150);
     });
+    elements.savedOnly.addEventListener('change', (e) => { state.filters.savedOnly = e.target.checked; applyFilters(); renderArticles(); });
     elements.loadMoreBtn.addEventListener('click', () => { state.currentPage++; renderArticles(); });
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') elements.toastContainer.innerHTML = '';
@@ -310,7 +442,9 @@ function setupEventListeners() {
 
 async function init() {
     setupEventListeners();
+    setupStory();
     await refresh();
+    syncFromHash();
     setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, CONFIG.REFRESH_MS);
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && state.generatedAt && Date.now() - state.generatedAt > CONFIG.REFRESH_MS) refresh();

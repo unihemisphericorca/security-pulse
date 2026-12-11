@@ -7,21 +7,26 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="description" content="Live Security &amp; Hacking News Dashboard - Latest CVEs, breaches, exploits, and cybersecurity updates">
     <title>Security Pulse - Live Hacking News Dashboard</title>
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <header class="bar">
-        <div class="container bar-inner">
-            <div class="brand">
-                <h1>Security Pulse</h1>
-                <nav aria-label="Main"><a href="learn.html">Learn</a></nav>
-            </div>
-            <div class="bar-actions">
-                <span class="updated">Updated <span id="last-update">…</span></span>
-                <button id="refresh-btn" class="btn">Refresh</button>
-            </div>
+    <button id="menu-btn" class="btn menu-btn" aria-expanded="false" aria-controls="side">Menu</button>
+    <nav id="side" class="side" aria-label="Main">
+        <p class="side-brand">Security Pulse</p>
+        <a href="#top" aria-current="page">Today</a>
+        <a href="#attacked">Being attacked now</a>
+        <a href="#chart">Daily chart</a>
+        <a href="learn.html" >Learn</a>
+        <div class="side-foot">
+            <button id="theme-btn" class="btn" role="switch" aria-checked="false">Dark mode: off</button>
+            <span class="updated">Updated <span id="last-update">…</span></span>
+            <button id="refresh-btn" class="btn">Refresh</button>
         </div>
-    </header>
+    </nav>
+
+    <div class="page" id="top">
+    <header class="container page-head"><h1>Today</h1></header>
 
     <div class="container toolbar" role="search">
         <input id="search-input" class="control search-input" type="search" placeholder="Search news or CVE" aria-label="Search news or CVE">
@@ -34,14 +39,17 @@
             <option value="low">Low</option>
             <option value="unknown">Unrated</option>
         </select>
-        <label class="check-filter"><input type="checkbox" id="exploited-only"> Exploited only</label>
+        <div class="toggles">
+            <label class="check-filter"><input type="checkbox" id="exploited-only"> Exploited only</label>
+            <label class="check-filter"><input type="checkbox" id="saved-only"> Saved</label>
+        </div>
     </div>
 
     <main class="container main">
         <section class="feed-section" aria-labelledby="feed-title">
             <div class="stale-banner" id="stale-banner" role="alert" hidden></div>
             <div class="feed-header">
-                <h2 id="feed-title">Latest security news</h2>
+                <h2 id="feed-title">What’s happening</h2>
                 <div class="feed-meta">
                     <span id="feed-count">Loading…</span>
                     <span hidden><span id="total-articles">…</span> total</span>
@@ -58,7 +66,7 @@
         </section>
 
         <aside class="sidebar">
-            <section class="sidebar-section">
+            <section class="sidebar-section" id="attacked">
                 <h2>Being attacked now</h2>
                 <p class="section-note">Flaws on CISA’s “known exploited” list. If you use one of these, update today. <a href="learn.html#cve">What does this mean?</a></p>
                 <div id="kev-list"><div class="trending-item">Loading…</div></div>
@@ -78,12 +86,36 @@
         </aside>
     </main>
 
+    <section class="container chart-section" id="chart" aria-labelledby="chart-title">
+        <h2 id="chart-title">Flaws confirmed under attack, per day</h2>
+        <p class="section-note">Last 30 days, from the date CISA added each flaw to its “known exploited” list. This is not a count of attacks: nobody can measure that.</p>
+        <p class="chart-summary" id="chart-summary">Loading…</p>
+        <div class="chart" id="daily-chart"></div>
+        <div class="chart-axis"><span id="chart-from"></span><span id="chart-to"></span></div>
+        <p class="chart-readout" id="chart-readout" aria-live="polite">Tap or hover a bar to see that day.</p>
+        <details><summary>See as a table</summary><table class="chart-table"><thead><tr><th scope="col">Date</th><th scope="col">Flaws added</th></tr></thead><tbody id="chart-rows"></tbody></table></details>
+    </section>
+
     <footer class="footer">
         <div class="container">
             <p>Built for <a href="https://github.com/unihemisphericorca/orca-brain" target="_blank" rel="noopener noreferrer">Orca Brain</a>. Data from public RSS feeds and APIs.</p>
             <p>Educational purposes only. Stay legal, stay ethical.</p>
         </div>
     </footer>
+    </div>
+
+    <dialog id="story" class="story" aria-labelledby="story-title">
+        <div class="story-top">
+            <button id="story-save" class="btn" aria-pressed="false">Save</button>
+            <button id="story-share" class="btn">Share</button>
+            <button id="story-close" class="btn">Close</button>
+        </div>
+        <div id="story-body" class="story-body"></div>
+        <div class="story-nav">
+            <button id="story-prev" class="btn">Previous</button>
+            <button id="story-next" class="btn">Next</button>
+        </div>
+    </dialog>
 
     <div class="toast-container" id="toast-container"></div>
 
