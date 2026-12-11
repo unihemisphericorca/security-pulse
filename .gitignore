@@ -25,3 +25,9 @@ build/
 # Cache
 .cache/
 *.cache
+# Generated at deploy time
+data/
+_site/
+.claude/
+.hallmark/
+skills-lock.json

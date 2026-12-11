@@ -5,8 +5,8 @@ on:
     branches: [main, master]
   workflow_dispatch:
   schedule:
-    # Auto-deploy every 6 hours to refresh content
-    - cron: '0 */6 * * *'
+    # Rebuild the news data every 3 hours
+    - cron: '17 */3 * * *'
 
 permissions:
   contents: read
@@ -24,13 +24,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Fetch feeds, CISA KEV and EPSS into data/feed.json
+        run: node scripts/build-data.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Assemble site (only public files)
+        run: |
+          mkdir _site
+          cp -R index.html learn.html styles.css tokens.css base.css app.js learn.js content.js data _site/
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
 
   deploy:
     environment:

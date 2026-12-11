@@ -1,155 +1,69 @@
-# 🛡️ Security Pulse — Live Hacking News Dashboard
+# Security Pulse
 
-A beautiful, real-time cybersecurity news dashboard that aggregates the latest hacking news, CVEs, breaches, exploits, and security advisories from top sources. Built as a static site for GitHub Pages — no backend required.
+A security news dashboard that also teaches you what the news means. It collects advisories and articles, marks the flaws attackers are using right now, and explains each attack type in plain English. It is a static site on GitHub Pages with no backend.
 
-![Security Pulse Preview](https://img.shields.io/badge/Live-Dashboard-00d4ff?style=for-the-badge&logo=github)
+## Features
 
-## ✨ Features
+- **News from 7 sources**, rebuilt every 3 hours.
+- **Being attacked now:** the newest entries on CISA's Known Exploited Vulnerabilities list, with an "Actively exploited" label on matching articles.
+- **Attack chance:** the EPSS estimate for articles that name a CVE.
+- **Honest severity:** set only from a CVSS score, explicit wording or GitHub's rating. Anything else is "Unrated".
+- **Explain simply:** what the attack is, how it works and what you can do.
+- **Learn page:** attack types, a 4-stage roadmap and a glossary.
+- Search, and filters by source, severity and "exploited only".
 
-- **Multi-source aggregation** — The Hacker News, BleepingComputer, Krebs on Security, Dark Reading, Threatpost, CISA, NIST NVD, GitHub Advisories
-- **Real-time updates** — Auto-refreshes every 5 minutes, manual refresh anytime
-- **Smart classification** — Auto-tags articles (CVE, breach, exploit, malware, patch, phishing, zero-day)
-- **Severity detection** — Critical 🔴, High 🟠, Medium 🟡, Low 🟢 based on content analysis
-- **CVE extraction** — Automatically finds and highlights CVE IDs
-- **Filter & search** — Filter by source, severity
-- **Trending CVEs sidebar** — See the latest vulnerabilities at a glance
-- **Source health monitoring** — Know which feeds are active
-- **Cyberpunk aesthetic** — Dark theme with cyan/green accents, scanline effects
-- **Fully responsive** — Works on desktop, tablet, mobile
-- **Accessible** — Keyboard navigation, semantic HTML, reduced motion support
-- **Zero cost** — Hosted free on GitHub Pages
+## Sources
 
-## 🚀 Quick Deploy
+| Source | Type |
+|--------|------|
+| The Hacker News | RSS |
+| BleepingComputer | RSS |
+| Krebs on Security | RSS |
+| Dark Reading | RSS |
+| SecurityWeek | RSS |
+| CISA Advisories | RSS |
+| GitHub Advisories | API |
+| CISA Known Exploited Vulnerabilities | JSON |
+| FIRST EPSS | API |
 
-### Option 1: Use this template (Recommended)
+## How it works
 
-1. Click **"Use this template"** → **"Create a new repository"**
-2. Name it `security-pulse` (or anything)
-3. Go to **Settings → Pages**
-4. Source: **GitHub Actions**
-5. Push to main — the workflow auto-deploys!
+`scripts/build-data.mjs` fetches everything during the GitHub Action and writes `data/feed.json`. The browser only loads files from this site. If every source fails, the build stops and the previous deploy stays live.
 
-### Option 2: Manual setup
+## Run it locally
 
-```bash
-git clone https://github.com/YOUR_USERNAME/security-pulse.git
-cd security-pulse
-# Edit sources in app.js if needed
-git add . && git commit -m "Initial commit" && git push
-```
-
-Then enable GitHub Pages in repo settings.
-
-## 📡 Data Sources
-
-| Source | Type | Category |
-|--------|------|----------|
-| The Hacker News | RSS | News |
-| BleepingComputer | RSS | News |
-| Krebs on Security | RSS | News |
-| Dark Reading | RSS | News |
-| Threatpost | RSS | News |
-| CISA Alerts | RSS | Advisory |
-| NIST NVD | RSS | CVE |
-| GitHub Advisories | API | Advisory |
-
-*All via public RSS feeds or APIs. Uses [rss2json.com](https://rss2json.com) for CORS-friendly RSS-to-JSON conversion.*
-
-## ⚙️ Customization
-
-### Add/remove sources
-Edit `CONFIG.SOURCES` in `app.js`:
-
-```javascript
-SOURCES: [
-  {
-    id: 'custom-source',
-    name: 'Custom Source',
-    icon: '🎯',
-    url: 'https://api.rss2json.com/v1/api.json?rss_url=YOUR_RSS_URL',
-    category: 'news',
-    color: '#your-color'
-  }
-]
-```
-
-### Adjust refresh interval
-```javascript
-CACHE_DURATION: 5 * 60 * 1000, // 5 minutes (default)
-```
-
-### Change articles per page
-```javascript
-ARTICLES_PER_PAGE: 20,
-```
-
-### Modify tag/severity keywords
-```javascript
-TAG_KEYWORDS: { ... },
-SEVERITY_KEYWORDS: { ... },
-```
-
-## 🎨 Theming
-
-CSS variables in `styles.css`:
-
-```css
-:root {
-  --bg-primary: #0a0f14;
-  --accent-cyan: #00d4ff;
-  --accent-green: #00ff88;
-  --accent-orange: #ffb800;
-  --accent-red: #ff3366;
-  --accent-purple: #b877ff;
-  /* ... */
-}
-```
-
-## 📁 Project Structure
-
-```
-security-pulse/
-├── index.html          # Main HTML
-├── styles.css          # Cyberpunk styling
-├── app.js              # Core logic (fetching, filtering, rendering)
-├── .github/
-│   └── workflows/
-│       └── deploy.yml  # GitHub Pages deployment
-└── README.md
-```
-
-## 🔧 Local Development
+Needs Node 20 or newer. There are no packages to install.
 
 ```bash
-# Simple HTTP server
-python -m http.server 8000
-# or
-npx serve .
-# Then open http://localhost:8000
+node scripts/build-data.mjs   # fetch the latest data
+node scripts/serve.mjs        # http://127.0.0.1:8077
+npm test
 ```
 
-## 🤝 Contributing
+## Deploy
 
-1. Fork the repo
-2. Create a feature branch
-3. Add sources, improve UI, fix bugs
-4. Submit a PR
+1. In **Settings → Pages**, set the source to **GitHub Actions**.
+2. Push to `main`. The workflow tests, builds the data and deploys.
 
-Ideas welcome:
-- More RSS sources
-- Webhook notifications (Discord, Slack)
-- Search functionality
-- Dark/light theme toggle
-- Export to JSON/CSV
+## Customise
 
-## 📄 License
+| To change | Edit |
+|-----------|------|
+| Sources | `RSS_SOURCES` in `scripts/build-data.mjs` |
+| Tags and severity rules | `scripts/lib.mjs` |
+| Explanations, roadmap, glossary | `content.js` |
+| Colours, type, spacing | `tokens.css` and `styles.css` |
 
-MIT License — Use freely for learning, research, or your own dashboards.
+The design uses the Coral theme from [Hallmark](https://github.com/Nutlope/hallmark).
 
-## ⚠️ Disclaimer
+## Disclaimer
 
-**Educational and research purposes only.** This dashboard aggregates public security news. Always verify information from primary sources before acting. Stay legal, stay ethical.
+For education only. Check primary sources before acting. Practise only on systems you own or have written permission to test.
+
+## License
+
+MIT
 
 ---
 
-Built for the [Orca Brain](https://github.com/unihemisphericorca/orca-brain) project • Cybersecurity learning dashboard
+Built for the [Orca Brain](https://github.com/unihemisphericorca/orca-brain) project.
