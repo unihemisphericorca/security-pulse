@@ -16,6 +16,7 @@ const RSS_SOURCES = [
   { id: 'krebsonsecurity', name: 'Krebs on Security', icon: '🔐', url: 'https://krebsonsecurity.com/feed/', category: 'news', color: '#dc3545' },
   { id: 'darkreading', name: 'Dark Reading', icon: '🌑', url: 'https://www.darkreading.com/rss.xml', category: 'news', color: '#6f42c1' },
   { id: 'securityweek', name: 'SecurityWeek', icon: '📡', url: 'https://www.securityweek.com/feed/', category: 'news', color: '#fd7e14' },
+  { id: 'wired', name: 'WIRED Security', icon: '🔌', url: 'https://www.wired.com/feed/category/security/latest/rss', category: 'news', color: '#000000' },
   { id: 'cisa', name: 'CISA Advisories', icon: '🏛️', url: 'https://www.cisa.gov/cybersecurity-advisories/all.xml', category: 'advisory', color: '#0d6efd' },
 ];
 const GH_SOURCE = { id: 'github_advisories', name: 'GitHub Advisories', icon: '🐙', category: 'advisory', color: '#8b949e' };

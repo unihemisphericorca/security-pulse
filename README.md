@@ -4,7 +4,7 @@ A security news dashboard that also teaches you what the news means. It collects
 
 ## Features
 
-- **News from 7 sources**, rebuilt every 3 hours.
+- **News from 8 sources**, rebuilt every 3 hours.
 - **Being attacked now:** the newest entries on CISA's Known Exploited Vulnerabilities list, with an "Actively exploited" label on matching articles.
 - **Attack chance:** the EPSS estimate for articles that name a CVE.
 - **Honest severity:** set only from a CVSS score, explicit wording or GitHub's rating. Anything else is "Unrated".
@@ -23,6 +23,7 @@ A security news dashboard that also teaches you what the news means. It collects
 | Krebs on Security | RSS |
 | Dark Reading | RSS |
 | SecurityWeek | RSS |
+| WIRED Security | RSS |
 | CISA Advisories | RSS |
 | GitHub Advisories | API |
 | CISA Known Exploited Vulnerabilities | JSON |
